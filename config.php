@@ -1,16 +1,17 @@
 <?php
 // config_new.php - Updated for LOCAL MongoDB instead of Atlas
 // MySQL local (MAMP credentials)
-define('MYSQL_HOST', '127.0.0.1');
-define('MYSQL_PORT', '8889');        // MAMP MySQL port
-define('MYSQL_DB', 'tienda_db');
-define('MYSQL_USER', 'root');        // Default MAMP user
-define('MYSQL_PASS', 'root');        // Default MAMP password
+// MySQL - usar variables de entorno para Railway
+define('MYSQL_HOST', getenv('MYSQL_HOST') ?: '127.0.0.1');
+define('MYSQL_PORT', getenv('MYSQL_PORT') ?: '8889');
+define('MYSQL_DB', getenv('MYSQL_DATABASE') ?: 'tienda_db');
+define('MYSQL_USER', getenv('MYSQL_USER') ?: 'root');
+define('MYSQL_PASS', getenv('MYSQL_PASSWORD') ?: 'root');
 
-// LOCAL MongoDB connection (replace Atlas)
-define('MONGO_HOST', '127.0.0.1');
-define('MONGO_PORT', '27017');
-define('MONGO_DB', 'college_project');  // Your local database
+// MongoDB - usar variables de entorno para Railway
+define('MONGO_HOST', getenv('MONGO_HOST') ?: '127.0.0.1');
+define('MONGO_PORT', getenv('MONGO_PORT') ?: '27017');
+define('MONGO_DB', getenv('MONGO_DB') ?: 'college_project');
 define('MONGO_COLLECTION', 'products');
 
 // MongoDB connection helper using shell commands
