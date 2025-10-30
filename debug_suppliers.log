@@ -1,0 +1,14 @@
+[
+    {
+        "id": 16,
+        "name": "Impresoras Co",
+        "category": "Tech",
+        "created_at": "2025-09-24 17:30:39"
+    },
+    {
+        "id": 15,
+        "name": "La Feria ML",
+        "category": "Indumentaria",
+        "created_at": "2025-09-24 17:20:37"
+    }
+]

@@ -7,11 +7,16 @@ $method = $_SERVER['REQUEST_METHOD'];
 $input = json_decode(file_get_contents('php://input'), true) ?? [];
 
 if ($method === 'GET') {
-    // Si viene supplierId, filtramos manualmente después de obtener todos
-    if (isset($_GET['supplierId']) && $_GET['supplierId'] !== '') {
-        $supplierId = intval($_GET['supplierId']);
+    // Expert System: Advanced search functionality
+    if (isset($_GET['search'])) {
+        $minPrice = isset($_GET['minPrice']) ? floatval($_GET['minPrice']) : null;
+        $maxPrice = isset($_GET['maxPrice']) ? floatval($_GET['maxPrice']) : null;
+        $condition = isset($_GET['condition']) && $_GET['condition'] !== '' ? $_GET['condition'] : null;
+        // Normalize english values to spanish
+        if ($condition === 'new') $condition = 'nuevo';
+        if ($condition === 'used') $condition = 'usado';
 
-        // Obtener todos los productos primero
+        // Get all products first
         $res = mongo_local_call('find', ['filter' => [], 'limit' => 200]);
 
         if (isset($res['error'])) {
@@ -20,17 +25,28 @@ if ($method === 'GET') {
             exit;
         }
 
-        // Filtrar manualmente en PHP
         $allProducts = $res['documents'] ?? [];
-        $filteredProducts = array_filter($allProducts, function ($product) use ($supplierId) {
-            return isset($product['supplierId']) && $product['supplierId'] == $supplierId;
+
+        // Apply expert system rules
+        $filteredProducts = array_filter($allProducts, function ($product) use ($minPrice, $maxPrice, $condition) {
+            // Price range filter
+            if ($minPrice !== null && $product['price'] < $minPrice) return false;
+            if ($maxPrice !== null && $product['price'] > $maxPrice) return false;
+
+            // Condition filter - if condition filter provided, normalize and compare
+            if ($condition !== null) {
+                $productCondition = $product['condition'] ?? 'nuevo';
+                if ($productCondition !== $condition) return false;
+            }
+
+            return true;
         });
 
         echo json_encode(array_values($filteredProducts));
         exit;
     }
 
-    // Si no hay filtro, devolver todos
+    // Default: return all documents
     $res = mongo_local_call('find', ['filter' => [], 'limit' => 200]);
 
     if (isset($res['error'])) {
@@ -44,12 +60,19 @@ if ($method === 'GET') {
 }
 
 if ($method === 'POST') {
+    // Normalize condition (accept 'new'/'used' or 'nuevo'/'usado')
+    $cond = $input['condition'] ?? null;
+    if ($cond === 'new') $cond = 'nuevo';
+    if ($cond === 'used') $cond = 'usado';
+
     $doc = [
         'name' => $input['name'] ?? 'sin nombre',
         'price' => floatval($input['price'] ?? 0),
         'supplierId' => intval($input['supplierId'] ?? 0),
+        'condition' => $cond ?? 'nuevo',
         'createdAt' => date('c') // ISO 8601 format
     ];
+
     $body = ['document' => $doc];
     $res = mongo_local_call('insertOne', $body);
     echo json_encode($res);
@@ -69,6 +92,12 @@ if ($method === 'PUT') {
     if (isset($input['name'])) $update['$set']['name'] = $input['name'];
     if (isset($input['price'])) $update['$set']['price'] = floatval($input['price']);
     if (isset($input['supplierId'])) $update['$set']['supplierId'] = intval($input['supplierId']);
+    if (isset($input['condition'])) {
+        $cond = $input['condition'];
+        if ($cond === 'new') $cond = 'nuevo';
+        if ($cond === 'used') $cond = 'usado';
+        $update['$set']['condition'] = $cond;
+    }
 
     $body = ['filter' => $filter, 'update' => $update];
     $res = mongo_local_call('updateOne', $body);

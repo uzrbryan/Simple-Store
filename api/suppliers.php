@@ -24,9 +24,13 @@ if ($method === 'GET') {
 $input = json_decode(file_get_contents('php://input'), true) ?? [];
 
 if ($method === 'POST') {
-    if (empty($input['name'])) { http_response_code(400); echo json_encode(['error'=>'name required']); exit; }
+    if (empty($input['name'])) {
+        http_response_code(400);
+        echo json_encode(['error' => 'name required']);
+        exit;
+    }
     $stmt = $pdo->prepare('INSERT INTO suppliers (name, category) VALUES (:name, :category)');
-    $stmt->execute([':name'=>$input['name'], ':category'=>$input['category'] ?? null]);
+    $stmt->execute([':name' => $input['name'], ':category' => $input['category'] ?? null]);
     $id = $pdo->lastInsertId();
     $stmt = $pdo->prepare('SELECT * FROM suppliers WHERE id = ?');
     $stmt->execute([$id]);
@@ -35,17 +39,26 @@ if ($method === 'POST') {
 }
 
 if ($method === 'PUT') {
-    if (!isset($_GET['id'])) { http_response_code(400); echo json_encode(['error'=>'id required']); exit; }
+    if (!isset($_GET['id'])) {
+        http_response_code(400);
+        echo json_encode(['error' => 'id required']);
+        exit;
+    }
     $id = (int)$_GET['id'];
     $stmt = $pdo->prepare('UPDATE suppliers SET name = :name, category = :category WHERE id = :id');
-    $stmt->execute([':name'=>$input['name'] ?? '', ':category'=>$input['category'] ?? null, ':id'=>$id]);
-    $stmt = $pdo->prepare('SELECT * FROM suppliers WHERE id = ?'); $stmt->execute([$id]);
+    $stmt->execute([':name' => $input['name'] ?? '', ':category' => $input['category'] ?? null, ':id' => $id]);
+    $stmt = $pdo->prepare('SELECT * FROM suppliers WHERE id = ?');
+    $stmt->execute([$id]);
     echo json_encode($stmt->fetch(PDO::FETCH_ASSOC));
     exit;
 }
 
 if ($method === 'DELETE') {
-    if (!isset($_GET['id'])) { http_response_code(400); echo json_encode(['error'=>'id required']); exit; }
+    if (!isset($_GET['id'])) {
+        http_response_code(400);
+        echo json_encode(['error' => 'id required']);
+        exit;
+    }
     $id = (int)$_GET['id'];
     $stmt = $pdo->prepare('DELETE FROM suppliers WHERE id = ?');
     $stmt->execute([$id]);
@@ -54,4 +67,4 @@ if ($method === 'DELETE') {
 }
 
 http_response_code(405);
-echo json_encode(['error'=>'Method not allowed']);
+echo json_encode(['error' => 'Method not allowed']);

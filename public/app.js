@@ -15,70 +15,63 @@ sForm.addEventListener('submit', async e=>{
 });
 async function loadSuppliers(){
   const items = await jfetch('api/suppliers.php');
-  sList.innerHTML = items.map(i=>`<li>${i.id} - <strong>${i.name}</strong> (${i.category||'-'}) <button onclick="delSupplier(${i.id})" class='smallbtn'>Eliminar</button></li>`).join('');
-}
+  console.log('Suppliers data:', items);
+sList.innerHTML = items.map(i=>`<li>${i.supplierId} - <strong>${i.name}</strong> (${i.category||'-'}) <button onclick="delSupplier(${i.supplierId})" class='smallbtn'>Eliminar</button></li>`).join('');}
 window.delSupplier = async id=>{ if(!confirm('Eliminar?')) return; await jfetch('api/suppliers.php?id='+id, {method:'DELETE'}); loadSuppliers(); }
 loadSuppliers().catch(()=>{});
 
-// Products
+// Products - Updated to include condition
 const pForm = document.getElementById('product-form'), pList = document.getElementById('products-list');
 pForm.addEventListener('submit', async e=>{
   e.preventDefault();
   const f = new FormData(pForm);
-  const body = { name: f.get('name'), price: f.get('price'), supplierId: f.get('supplierId') };
-  await jfetch('api/products.php', { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body)});
+  const body = { 
+    name: f.get('name'), 
+    price: f.get('price'), 
+    supplierId: f.get('supplierId'),
+    condition: f.get('condition')
+  };
+  
+  // DEBUG: Check what we're sending
+  console.log('Sending to server:', body);
+  
+  await jfetch('api/products.php', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   pForm.reset(); loadProducts();
 });
+
 async function loadProducts(){
   const items = await jfetch('api/products.php');
-  pList.innerHTML = items.map(i=>`<li>${i._id ? i._id.$oid : '-'} - <strong>${i.name}</strong> $${i.price} (supplier: ${i.supplierId||'-'}) <button onclick="delProduct('${i._id ? i._id.$oid : ''}')" class='smallbtn'>Eliminar</button></li>`).join('');
+  pList.innerHTML = items.map(i=>`<li>${i._id ? i._id.$oid : ''} - ${i.name} | $${i.price} | ${i.condition === 'new' ? 'Nuevo' : (i.condition === 'used' ? 'Usado' : i.condition)} <button onclick="delProduct('${i._id ? i._id.$oid : ''}')">Eliminar</button></li>`).join('');
 }
-window.delProduct = async id => { if(!id || !confirm('Eliminar producto?')) return; await jfetch('api/products.php?id='+id, { method:'DELETE' }); loadProducts(); }
+
+window.delProduct = async id => { if(!id || !confirm('Eliminar?')) return; await fetch('api/products.php?id='+id, { method:'DELETE' }); loadProducts(); }
 loadProducts().catch(()=>{});
 
-// consultar prov prod
+// Buscar productos por proveedor
 async function buscarProductosPorProveedor() {
     const supplierId = document.getElementById('supplierIdInput').value;
-
-    if (!supplierId || isNaN(supplierId)) {
-        alert("Por favor, ingresa un ID válido");
-        return;
-    }
-
+    if (!supplierId || isNaN(supplierId)) { alert("Por favor, ingresa un ID válido"); return; }
     try {
-        const url = `api/products.php?supplierId=${supplierId}`;
-        console.log('URL que se va a consultar:', url);
-        
-        const response = await fetch(url);
+        const response = await fetch(`api/products.php?supplierId=${supplierId}`);
         const productos = await response.json();
-        
-        console.log('Productos recibidos:', productos);
-        console.log('Cantidad de productos:', productos.length);
-
         const resultsDiv = document.getElementById('productosResult');
         resultsDiv.innerHTML = '';
-
         if (productos.length === 0) {
             resultsDiv.innerHTML = `<p>No hay productos para el proveedor ID ${supplierId}</p>`;
             return;
         }
-
         productos.forEach(p => {
             const item = document.createElement('div');
             item.classList.add('producto-item');
             item.innerHTML = `
                 <strong>${p.name}</strong><br>
                 Precio: $${p.price}<br>
-                ID Proveedor: ${p.supplierId}<br>
-                <small>MongoDB ID: ${p._id ? p._id.$oid : 'N/A'}</small>
+                Estado: ${p.condition === 'new' ? 'Nuevo' : (p.condition === 'used' ? 'Usado' : p.condition)}<br>
+                ID Proveedor: ${p.supplierId}
             `;
             resultsDiv.appendChild(item);
         });
-
     } catch (error) {
         console.error("Error al buscar productos:", error);
-        alert("Error al buscar productos: " + error.message);
     }
 }
-        console.error("Error al buscar productos:", error);
-
